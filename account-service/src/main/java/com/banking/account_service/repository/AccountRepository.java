@@ -1,0 +1,17 @@
+package com.banking.account_service.repository;
+
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.banking.account_service.entity.Account;
+
+public interface AccountRepository extends JpaRepository<Account, String> {
+
+    Optional<Account> findByEmail(String email);
+
+    boolean existsByAccountNumber(String accountNumber);
+
+    Optional<Account> findByAccountNumber(String accountNumber);
+    
+}

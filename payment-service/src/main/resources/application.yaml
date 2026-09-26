@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: payment-service
+  datasource:
+    url: jdbc:mysql://host.docker.internal:3306/payment_db?createDatabaseIfNotExist=true
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+      show-sql: true
+  kafka:
+    bootstrap-servers: kafka:29092
+    Producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+# Razorpay Configuration
+razorpay:
+  key-id: rzp_test_TZwW7beQn55RZC
+  key-secret: q4a5zUN51ehEmOa9ux5ujPeX
+
+server.port: 8083
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

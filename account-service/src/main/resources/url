@@ -1,0 +1,17 @@
+http://localhost:8081/api/v1/accounts/create
+{
+  "accountNumber": "ACC100002",
+  "accountHolderName":"Alice",
+  "email": "alice@example.com",
+  "phoneNumber": "9123456780",
+  "initialDeposit": 10000.00,
+  "accountType": "SAVINGS"
+}
+
+http://localhost:8081/api/v1/accounts/ACC100002
+
+http://localhost:8081/api/v1/accounts/ACC100002/balance
+
+http://localhost:8081/api/v1/accounts/ACC100002/credit?amount=5000
+
+http://localhost:8081/api/v1/accounts/ACC100002/deduct?amount=5000
