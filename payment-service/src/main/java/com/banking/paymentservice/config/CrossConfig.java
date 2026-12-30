@@ -26,8 +26,9 @@ public class CrossConfig {
             @Override 
             public void addCorsMappings(CorsRegistry registry){
                 registry.addMapping("/api/**")
+                .allowedOrigins("http://localhost:5500")
                 .allowedMethods("GET","POST","PUT","DELETE")
-                .allowedMethods("*");
+                .allowedHeaders("*");
             }
         
     };

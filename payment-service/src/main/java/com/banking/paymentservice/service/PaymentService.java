@@ -62,7 +62,7 @@ public class PaymentService {
 
         Order razorpayOrder=razorpayClient.orders.create(orderRequest);
         log.info("RazorPay order created :{}",razorpayOrder.get("id").toString());
-       
+
         //save payment record
         Payment payment=new Payment();
         payment.setRazorpayOrderId(razorpayOrder.get("id").toString());

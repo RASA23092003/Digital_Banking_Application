@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Razorpay Test Payment</title>
+
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            display: flex;
+            justify-content: center;
+            padding: 50px 15px;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 4px 15px #0001;
+        }
+
+        h2 {
+            text-align: center;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0 18px;
+            box-sizing: border-box;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #3399cc;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #result {
+            margin-top: 20px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h2>Make a Payment</h2>
+
+        <label>Account Number</label>
+        <input type="text" id="accountNumber" placeholder="ACC10001">
+
+        <label>Amount</label>
+        <input type="number" id="amount" placeholder="500" min="0.01" step="0.01">
+
+        <label>Description</label>
+        <input type="text" id="description" placeholder="Test Payment">
+
+        <button id="payButton" onclick="createPayment()">
+            Pay Now
+        </button>
+
+        <div id="result"></div>
+
+    </div>
+
+    <script>
+        const API_BASE_URL = "http://localhost:8083";
+
+        // Replace with your actual Razorpay TEST key ID
+        const RAZORPAY_KEY_ID = "rzp_test_TZwW7beQn55RZC";
+
+        async function createPayment() {
+
+            const button = document.getElementById("payButton");
+            const result = document.getElementById("result");
+
+            const accountNumber =
+                document.getElementById("accountNumber").value.trim();
+
+            const amount =
+                Number(document.getElementById("amount").value);
+
+            const description =
+                document.getElementById("description").value.trim();
+
+            if (!accountNumber || !Number.isFinite(amount) || amount <= 0) {
+                alert("Enter a valid account number and amount");
+                return;
+            }
+
+            button.disabled = true;
+            result.textContent = "Creating Razorpay order...";
+
+            try {
+                // STEP 1: Create order in Spring Boot
+                const response = await fetch(
+                    `${API_BASE_URL}/api/v1/payments/create-order`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            accountNumber: accountNumber,
+                            amount: amount,
+                            description: description
+                        })
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Order creation failed: " + response.status);
+                }
+
+                const order = await response.json();
+
+                console.log("Created order:", order);
+
+                // STEP 2: Open Razorpay Checkout
+                const options = {
+                    key: order.razorpayKeyId || RAZORPAY_KEY_ID,
+
+                    amount: Math.round(
+                        Number(order.amount) * 100
+                    ),
+
+                    currency: order.currency,
+
+                    name: "My Payment Application",
+
+                    description: description,
+
+                    order_id: order.razorpayOrderId,
+
+                    handler: async function (paymentResponse) {
+
+                        console.log("Checkout response:", paymentResponse);
+
+                        result.textContent =
+                            "Checkout completed.\n" +
+                            JSON.stringify(paymentResponse, null, 2);
+
+                        // STEP 3: Send response to backend verification API.
+                        // Implement this endpoint in Spring Boot first.
+
+                        try {
+                            const verification = await fetch(
+                                `${API_BASE_URL}/api/payments/verify`,
+                                {
+                                    method: "POST",
+                                    headers: {
+                                        "Content-Type": "application/json"
+                                    },
+                                    body: JSON.stringify({
+                                        razorpay_payment_id:
+                                            paymentResponse.razorpay_payment_id,
+
+                                        razorpay_order_id:
+                                            paymentResponse.razorpay_order_id,
+
+                                        razorpay_signature:
+                                            paymentResponse.razorpay_signature
+                                    })
+                                }
+                            );
+
+                            const verificationResult = await verification.json();
+
+                            if (!verification.ok) {
+                                throw new Error(
+                                    verificationResult.message ||
+                                    "Payment verification failed"
+                                );
+                            }
+
+                            result.textContent =
+                                "Payment verified successfully!\n" +
+                                JSON.stringify(verificationResult, null, 2);
+
+                        } catch (error) {
+
+                            result.textContent +=
+                                "\nBackend verification error: " + error.message;
+
+                        } finally {
+                            button.disabled = false;
+                        }
+
+                    },
+
+                    modal: {
+                        ondismiss: function () {
+                            result.textContent =
+                                "Checkout closed. Check payment status with backend.";
+                            button.disabled = false;
+                        }
+                    },
+
+                    theme: {
+                        color: "#3399cc"
+                    }
+                };
+
+                const razorpay = new Razorpay(options);
+
+                razorpay.on("payment.failed", function (response) {
+                    result.textContent =
+                        "Payment failed:\n" +
+                        JSON.stringify(response.error, null, 2);
+                    button.disabled = false;
+                });
+
+                razorpay.open();
+
+            } catch (error) {
+                result.textContent = error.message;
+                button.disabled = false;
+            }
+        }
+    </script>
+
+</body>
+
+</html>
